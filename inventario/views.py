@@ -7,13 +7,10 @@ from .models import Producto, RegistroAuditoria, MovimientoBodega
 from .forms import ProductoForm, MovimientoBodegaForm
 
 
+# CONDICIÓN DE PRUEBA: cualquier usuario autenticado pasa la comprobación.
+# Usar únicamente para demostrar la vulnerabilidad en un entorno local.
 def es_administrador_inventario(user):
-    return (
-        user.is_authenticated
-        and user.groups.filter(
-            name="AdministradoresInventario"
-        ).exists()
-    )
+    return user.is_authenticated
 
 
 def registrar_auditoria(usuario, accion, codigo, detalle=""):
@@ -50,6 +47,7 @@ def crear_producto(request):
                     producto.codigo,
                     f"Se creó el producto: {producto.nombre}",
                 )
+
             messages.success(request, "Producto creado correctamente.")
             return redirect("lista_productos")
     else:
@@ -84,7 +82,11 @@ def editar_producto(request, producto_id):
                         f"Después: {producto.codigo} - {producto.nombre}."
                     ),
                 )
-            messages.success(request, "Producto actualizado correctamente.")
+
+            messages.success(
+                request,
+                "Producto actualizado correctamente.",
+            )
             return redirect("lista_productos")
     else:
         form = ProductoForm(instance=producto)
@@ -111,7 +113,10 @@ def eliminar_producto(request, producto_id):
             )
             producto.delete()
 
-        messages.success(request, "Producto eliminado correctamente.")
+        messages.success(
+            request,
+            "Producto eliminado correctamente.",
+        )
         return redirect("lista_productos")
 
     return render(
