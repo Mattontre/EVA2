@@ -10,7 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,13 +22,36 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-7uqs1jp0*y)sa#9)t#9-9!0ao3!$qloxx)!8$8i!f-oc#l#or+'
+def _env_bool(nombre, por_defecto):
+    valor = os.environ.get(nombre)
+    if valor is None:
+        return por_defecto
+    return valor.strip().lower() in ("1", "true", "yes", "on")
+
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# En local sigue activo por defecto. En producción:  DJANGO_DEBUG=False
+DEBUG = _env_bool("DJANGO_DEBUG", True)
 
-ALLOWED_HOSTS = []
+# SECURITY WARNING: keep the secret key used in production secret!
+# La clave anterior estaba escrita en el repositorio (y en su historial de
+# Git), así que debe considerarse comprometida. Ahora se lee del entorno.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if DEBUG:
+        # Solo para desarrollo local. NO usar en producción.
+        SECRET_KEY = "django-insecure-solo-desarrollo-local-no-usar-en-produccion"
+    else:
+        raise ImproperlyConfigured(
+            "Define la variable de entorno DJANGO_SECRET_KEY."
+        )
+
+# Ejemplo producción: DJANGO_ALLOWED_HOSTS=inventario.midominio.cl,www.midominio.cl
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+]
 
 
 # Application definition
@@ -42,6 +68,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'inventario.middleware.CabecerasSeguridadMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -129,3 +156,34 @@ MAILERS = {
 
 LOGIN_REDIRECT_URL = "/inventario/"
 LOGIN_URL = "/login/"
+
+
+# ==========================================
+# Seguridad de cookies y HTTPS
+# ==========================================
+
+# La cookie csrftoken no la lee ningún JavaScript (los formularios usan
+# {% csrf_token %}), así que puede ser HttpOnly. (sessionid ya lo es.)
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SAMESITE = "Lax"
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+SECURE_REFERRER_POLICY = "same-origin"
+
+if not DEBUG:
+    # Solo cuando la app se sirve por HTTPS (producción).
+    # Si hay un proxy inverso (Nginx, etc.) que termina el TLS, define
+    # DJANGO_BEHIND_PROXY=True para que Django sepa que la petición es segura.
+    if _env_bool("DJANGO_BEHIND_PROXY", False):
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+    SECURE_SSL_REDIRECT = _env_bool("DJANGO_SSL_REDIRECT", True)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+    # Strict-Transport-Security (solo se envía en respuestas HTTPS).
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
