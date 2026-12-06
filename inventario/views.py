@@ -1,5 +1,6 @@
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 
@@ -115,15 +116,26 @@ def eliminar_producto(request, producto_id):
     producto = get_object_or_404(Producto, id=producto_id)
 
     if request.method == "POST":
-        with transaction.atomic():
-            registrar_auditoria(
-                request.user,
-                "ELIMINAR",
-                producto.codigo,
-                f"Se eliminó el producto: {producto.nombre}",
+        try:
+            with transaction.atomic():
+                registrar_auditoria(
+                    request.user,
+                    "ELIMINAR",
+                    producto.codigo,
+                    f"Se eliminó el producto: {producto.nombre}",
+                )
+                producto.delete()
+        except ProtectedError:
+            # Los movimientos de bodega protegen al producto (PROTECT).
+            # Sin esto, la petición terminaba en un error 500.
+            messages.error(
+                request,
+                "No se puede eliminar el producto porque tiene "
+                "movimientos de bodega asociados.",
             )
 
             producto.delete()
+            return redirect("lista_productos")
 
         messages.success(
             request,
