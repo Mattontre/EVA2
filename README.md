@@ -83,7 +83,18 @@ Ejecuta:
 python -m pip install -r requirements.txt
 ```
 
-### 4. Crear la base de datos
+### 4. Configurar Supabase (opcional)
+
+En Supabase, abre **Connect** y copia la URI de PostgreSQL (usa **Session pooler** si tu red no permite conexiones directas). En la raíz del proyecto, crea o edita `.env`:
+
+```dotenv
+DATABASE_URL=<pega-aqui-la-uri-de-postgresql-de-supabase>
+DJANGO_SECRET_KEY=<una-clave-secreta-aleatoria>
+```
+
+No compartas ni subas `.env` al repositorio. La configuración usa Supabase cuando existe `DATABASE_URL`; si no, Django continúa usando SQLite local.
+
+### 5. Crear la base de datos
 
 Ejecuta las migraciones:
 
@@ -91,7 +102,7 @@ Ejecuta las migraciones:
 python manage.py migrate
 ```
 
-### 5. Crear un usuario administrador
+### 6. Crear un usuario administrador
 
 ```bash
 python manage.py createsuperuser
@@ -101,7 +112,7 @@ Django solicitará un nombre de usuario y una contraseña. Introduce las credenc
 
 **Importante:** no se garantiza que exista una cuenta con usuario `admin` y contraseña `admin`. Cada integrante debe crear su propia cuenta si no existe una previamente configurada.
 
-### 6. Iniciar el servidor
+### 7. Iniciar el servidor
 
 ```bash
 python manage.py runserver
