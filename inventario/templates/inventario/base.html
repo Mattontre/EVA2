@@ -39,6 +39,14 @@
                     Registrar movimiento
                 </a>
 
+                <div class="usuario-sesion">
+                    <span class="usuario-icono">👤</span>
+                    <span class="usuario-info">
+                        <small>Sesión iniciada como</small>
+                        <strong>{{ user.username }}</strong>
+                    </span>
+                </div>
+
                 <form method="post" action="{% url 'logout' %}">
                     {% csrf_token %}
                     <button type="submit" class="enlace-nav">

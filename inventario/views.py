@@ -11,9 +11,12 @@ from .forms import ProductoForm, MovimientoBodegaForm
 def es_administrador_inventario(user):
     return (
         user.is_authenticated
-        and user.groups.filter(
-            name="AdministradoresInventario"
-        ).exists()
+        and (
+            user.is_superuser
+            or user.groups.filter(
+                name="AdministradoresInventario"
+            ).exists()
+        )
     )
 
 
@@ -29,6 +32,7 @@ def registrar_auditoria(usuario, accion, codigo, detalle=""):
 @login_required
 def lista_productos(request):
     productos = Producto.objects.all().order_by("nombre")
+
     return render(
         request,
         "inventario/lista_productos.html",
@@ -45,12 +49,14 @@ def crear_producto(request):
         if form.is_valid():
             with transaction.atomic():
                 producto = form.save()
+
                 registrar_auditoria(
                     request.user,
                     "CREAR",
                     producto.codigo,
                     f"Se creó el producto: {producto.nombre}",
                 )
+
             messages.success(request, "Producto creado correctamente.")
             return redirect("lista_productos")
     else:
@@ -71,11 +77,13 @@ def editar_producto(request, producto_id):
     if request.method == "POST":
         codigo_anterior = producto.codigo
         nombre_anterior = producto.nombre
+
         form = ProductoForm(request.POST, instance=producto)
 
         if form.is_valid():
             with transaction.atomic():
                 producto = form.save()
+
                 registrar_auditoria(
                     request.user,
                     "EDITAR",
@@ -85,7 +93,12 @@ def editar_producto(request, producto_id):
                         f"Después: {producto.codigo} - {producto.nombre}."
                     ),
                 )
-            messages.success(request, "Producto actualizado correctamente.")
+
+            messages.success(
+                request,
+                "Producto actualizado correctamente.",
+            )
+
             return redirect("lista_productos")
     else:
         form = ProductoForm(instance=producto)
@@ -120,9 +133,15 @@ def eliminar_producto(request, producto_id):
                 "No se puede eliminar el producto porque tiene "
                 "movimientos de bodega asociados.",
             )
+
+            producto.delete()
             return redirect("lista_productos")
 
-        messages.success(request, "Producto eliminado correctamente.")
+        messages.success(
+            request,
+            "Producto eliminado correctamente.",
+        )
+
         return redirect("lista_productos")
 
     return render(
@@ -131,10 +150,6 @@ def eliminar_producto(request, producto_id):
         {"producto": producto},
     )
 
-
-# ==========================================
-# MOVIMIENTOS DE BODEGA
-# ==========================================
 
 @login_required
 def lista_movimientos(request):
@@ -202,6 +217,7 @@ def crear_movimiento(request):
                         f"Movimiento registrado. Stock actual: "
                         f"{producto.cantidad}.",
                     )
+
                     return redirect("lista_movimientos")
     else:
         form = MovimientoBodegaForm()
