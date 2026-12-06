@@ -7,10 +7,16 @@ from .models import Producto, RegistroAuditoria, MovimientoBodega
 from .forms import ProductoForm, MovimientoBodegaForm
 
 
-# CONDICIÓN DE PRUEBA: cualquier usuario autenticado pasa la comprobación.
-# Usar únicamente para demostrar la vulnerabilidad en un entorno local.
 def es_administrador_inventario(user):
-    return user.is_authenticated
+    return (
+        user.is_authenticated
+        and (
+            user.is_superuser
+            or user.groups.filter(
+                name="AdministradoresInventario"
+            ).exists()
+        )
+    )
 
 
 def registrar_auditoria(usuario, accion, codigo, detalle=""):
@@ -25,6 +31,7 @@ def registrar_auditoria(usuario, accion, codigo, detalle=""):
 @login_required
 def lista_productos(request):
     productos = Producto.objects.all().order_by("nombre")
+
     return render(
         request,
         "inventario/lista_productos.html",
@@ -41,6 +48,7 @@ def crear_producto(request):
         if form.is_valid():
             with transaction.atomic():
                 producto = form.save()
+
                 registrar_auditoria(
                     request.user,
                     "CREAR",
@@ -68,11 +76,13 @@ def editar_producto(request, producto_id):
     if request.method == "POST":
         codigo_anterior = producto.codigo
         nombre_anterior = producto.nombre
+
         form = ProductoForm(request.POST, instance=producto)
 
         if form.is_valid():
             with transaction.atomic():
                 producto = form.save()
+
                 registrar_auditoria(
                     request.user,
                     "EDITAR",
@@ -87,6 +97,7 @@ def editar_producto(request, producto_id):
                 request,
                 "Producto actualizado correctamente.",
             )
+
             return redirect("lista_productos")
     else:
         form = ProductoForm(instance=producto)
@@ -111,12 +122,14 @@ def eliminar_producto(request, producto_id):
                 producto.codigo,
                 f"Se eliminó el producto: {producto.nombre}",
             )
+
             producto.delete()
 
         messages.success(
             request,
             "Producto eliminado correctamente.",
         )
+
         return redirect("lista_productos")
 
     return render(
@@ -125,10 +138,6 @@ def eliminar_producto(request, producto_id):
         {"producto": producto},
     )
 
-
-# ==========================================
-# MOVIMIENTOS DE BODEGA
-# ==========================================
 
 @login_required
 def lista_movimientos(request):
@@ -196,6 +205,7 @@ def crear_movimiento(request):
                         f"Movimiento registrado. Stock actual: "
                         f"{producto.cantidad}.",
                     )
+
                     return redirect("lista_movimientos")
     else:
         form = MovimientoBodegaForm()
