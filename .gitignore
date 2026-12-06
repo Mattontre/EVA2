@@ -1,15 +1,16 @@
-
 # Entorno virtual
 .venv/
 venv/
 env/
 
-# Base de datos local
-db.sqlite3
-
 # Archivos Python temporales
 __pycache__/
 *.py[cod]
+
+# Bases de datos locales
+db.sqlite3
+db_backup_evs3.sqlite3
+db_dast.sqlite3
 
 # Configuración privada
 .env
