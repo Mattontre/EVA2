@@ -1,0 +1,73 @@
+{% extends "inventario/base.html" %}
+
+{% block title %}Movimientos de bodega | Seguridad LTDA{% endblock %}
+
+{% block content %}
+<section class="pagina">
+    <div class="encabezado-pagina">
+        <div>
+            <span class="etiqueta">GESTIÓN DE BODEGA</span>
+            <h1>Movimientos de bodega</h1>
+            <p class="texto-secundario">
+                Consulta las entradas y salidas registradas.
+            </p>
+        </div>
+
+        <a href="{% url 'crear_movimiento' %}" class="boton boton-primario">
+            + Registrar movimiento
+        </a>
+    </div>
+
+    <div class="tarjeta tabla-tarjeta">
+        <div class="tabla-titulo">
+            <h2>Historial de movimientos</h2>
+            <span class="contador">{{ movimientos|length }} movimientos</span>
+        </div>
+
+        {% if movimientos %}
+        <div class="tabla-contenedor">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Producto</th>
+                        <th>Tipo</th>
+                        <th>Cantidad</th>
+                        <th>Usuario</th>
+                        <th>Observación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movimiento in movimientos %}
+                    <tr>
+                        <td>{{ movimiento.fecha|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            <strong>{{ movimiento.producto.nombre }}</strong>
+                            <small class="texto-secundario bloque">
+                                {{ movimiento.producto.codigo }}
+                            </small>
+                        </td>
+                        <td>{{ movimiento.get_tipo_display }}</td>
+                        <td>
+                            <span class="cantidad">{{ movimiento.cantidad }}</span>
+                        </td>
+                        <td>{{ movimiento.usuario|default:"Usuario eliminado" }}</td>
+                        <td>{{ movimiento.observacion|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="estado-vacio">
+            <div class="vacio-icono">↕</div>
+            <h3>No hay movimientos registrados</h3>
+            <p>Los movimientos de bodega aparecerán aquí.</p>
+            <a href="{% url 'crear_movimiento' %}" class="boton boton-primario">
+                Registrar primer movimiento
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

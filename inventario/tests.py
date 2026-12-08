@@ -88,6 +88,27 @@ class PermisosYEliminacionTests(TestCase):
         self.producto.refresh_from_db()
         self.assertEqual(self.producto.cantidad, 10)
 
+    def test_lista_movimientos_muestra_movimientos_registrados(self):
+        MovimientoBodega.objects.create(
+            producto=self.producto,
+            usuario=self.admin,
+            tipo="ENTRADA",
+            cantidad=3,
+            observacion="Reposición",
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.get(reverse("lista_movimientos"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(
+            response,
+            "inventario/lista_movimientos.html",
+        )
+        self.assertContains(response, "Movimientos de bodega")
+        self.assertContains(response, "Casco")
+        self.assertContains(response, "Reposición")
+
 
 class EstaticosTests(TestCase):
     def test_manejador_de_estaticos_agrega_cabeceras(self):
